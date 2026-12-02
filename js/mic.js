@@ -11,9 +11,12 @@
   let ring = [], listeners = new Set(), floor = 0.004;
   // the tutor's own voice is never the child's word (user 2026-11-27 "아이캐치 … 인식이 잘 안되는거 같아서"): with the speaker
   // near the mic, the lead-in of a retry held the end of "다시 말해 볼까?" — the server heard it before the word and the
-  // judge failed every right answer (official words: alone 6/6, after the tutor's tail 0/6). Frames heard while the
-  // tutor talks, and 0.3 s after (speaker latency, room echo), are masked: left out of the lead-in and of the listen.
-  const TALK_TAIL = 15;
+  // judge failed every right answer (official words: alone 6/6, after the tutor's tail 0/6). Only the LEAD-IN leaves out
+  // what was heard while the tutor talked and 0.16 s after (speaker latency). The listen itself keeps every frame: masking
+  // live frames too (the first fix, 0.3 s after the tutor stopped) cut the first sound off a word said right after the
+  // buzzer, which stops the tutor (user 2026-12-02 "eye catch만 발화 제대로 안먹히는데": 'l iy k uw' for milk). A retry
+  // listen, after a tutor line, also waits a moment first (game.js), so the line's last syllable can't run into it.
+  const LEAD_TAIL = 8;
   let talkTail = 0;
   const WORKLET = `class EcCap extends AudioWorkletProcessor {
     constructor(o) { super(); this.n = o.processorOptions.frame; this.b = new Float32Array(this.n); this.i = 0; }
@@ -45,12 +48,11 @@
         let s = 0; for (let k = 0; k < f.length; k++) s += f[k] * f[k];
         const rms = Math.sqrt(s / f.length);
         const talk = !!(window.Sound && Sound.talking);
-        if (talk) talkTail = TALK_TAIL; else if (talkTail > 0) talkTail--;
-        const masked = talk || talkTail > 0;
-        ring.push({ f, rms, masked });
+        if (talk) talkTail = LEAD_TAIL; else if (talkTail > 0) talkTail--;
+        ring.push({ f, rms, masked: talk || talkTail > 0 });   // (masked: only for the lead-in)
         if (ring.length > RING_S / FRAME_S) ring.shift();
         if (!Sound.talking && rms < Math.max(0.01, floor * 3.2)) floor = rms < floor ? floor * 0.8 + rms * 0.2 : floor * 0.995 + rms * 0.005;
-        listeners.forEach(fn => fn(f, rms, masked));
+        listeners.forEach(fn => fn(f, rms));
       };
       Mic.stream = stream; Mic.node = node; Mic.state = 'on';
       stream.getAudioTracks().forEach(t => t.addEventListener('ended', () => { Mic.state = 'none'; }));
@@ -91,9 +93,8 @@
         for (let i = a; i < b; i++) pcm.set(frames[i].f, (i - a) * F);
         return { kind: 'speech', pcm, sr: Mic.sr, voicedMs: voiced * 20 };
       };
-      const fn = (f, rms, masked) => {
+      const fn = (f, rms) => {
         if (done) return;
-        if (masked) { n++; if (start < 0 && n * 20 >= waitMs) finish({ kind: 'silence' }); return; }   // the tutor talking: not the child
         frames.push({ f, rms }); n++;
         const i = frames.length - 1;
         judge(i);

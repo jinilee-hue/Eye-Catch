@@ -217,6 +217,10 @@
   PA.firstWithin = 4; // the target's first sound must be among the first N sounds heard (chant / "the" / Korean 'eu' before it)
   const END_ONLY = new Set(['p m', 'm p']);   // near only at a word's END (Korean unreleased p heard as m), not as its first sound
   PA.rivalMax = 0.34;  // another word blocks an 'ok' only when IT was heard within this much per sound (≈ exactly)
+  // ...and only when the target is this much further off; 'wrong' needs the same gap. A game that wants "anything but a
+  // clearly different word is right" raises it with okMax (Eye Catch, user 2026-11-27: "아예 전혀 다른소리가 아닌이상 그냥
+  // 맞춘걸로": okMax 1.0, wrongGap 1.3)
+  PA.wrongGap = 0.6;
   PA.judge = function (data, target, words, table) {
     const heard = PA.norm(data && data.detected_phonemes);
     const res = { verdict: 'unclear', heard: heard.join(' '), best: null, d: {}, rel: Infinity };
@@ -239,8 +243,10 @@
     // 'ae p ah l' was 1.35 from map 'm ae p' and passed; "the moon", a Korean 'eu' and the /m/ /m/ chant still pass
     const exp0 = PA.norm(table[target])[0];
     const firstHeard = !exp0 || heard.slice(0, PA.firstWithin).some(p => p === exp0 || (NEAR.has(p + ' ' + exp0) && !END_ONLY.has(p + ' ' + exp0)));
-    if (voiced && firstHeard && dt / len <= PA.okMax && !(rivalExact && dt - dr >= 0.6)) res.verdict = 'ok';
-    else if (dr <= 0.5 && dt - dr >= 0.6) res.verdict = 'wrong';
+    res.voiced = voiced; res.first = firstHeard;
+    const blocked = rivalExact && dt - dr >= PA.wrongGap;
+    if (voiced && firstHeard && !blocked && dt / len <= PA.okMax) res.verdict = 'ok';
+    else if (dr <= 0.5 && dt - dr >= PA.wrongGap) res.verdict = 'wrong';
     return dbgJudge(res, data, target, table);
   };
 

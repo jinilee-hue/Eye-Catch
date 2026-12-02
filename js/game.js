@@ -415,6 +415,9 @@
         } else {
           // more time to talk (user 2026-11-22: "발화시간을 너무 적게 줘서 그냥 기회가 빨리 넘어가는거 아냐?" → "ㅇㅇ"): 8 s to start
           // (was 6), a 1.2 s pause ends the word (was 0.8 — a child's "mush… room" was cut), a word may run 5 s (was 3.5)
+          if (t) await race(wait(250));             // a retry follows a tutor line: let its last syllable leave the speaker first
+          if (!alive(tok)) return 'wrong';
+          if (jumped) return 'jump';
           const r = await Mic.listen({ waitMs: quiet ? 11000 : 8000, maxMs: 5000, endMs: 1200, onLevel: v => buzzEl[p].style.setProperty('--lv', v.toFixed(2)), aborted: () => !alive(tok) || jumped });
           if (!alive(tok)) return 'wrong';
           if (jumped) return 'jump';
@@ -776,7 +779,12 @@
   // difference per sound (kit default 0.5). Measured on the 18 words' saved readings (phonics-kit qa_judge + qa_sweep):
   // child voice 78 → 83 %, Korean accent 82 → 86 %, adult 94 → 97 %; another card word passing 3.4 → 5.7 %. Here only the
   // pictures on the two cards are rivals, and a word heard (almost) exactly as another picture still blocks the 'ok'.
-  PhonicsAPI.okMax = 0.65;
+  // Looser again (user 2026-11-27: "발음 인식률을 낮춰서 아예 전혀 다른소리가 아닌이상 그냥 맞춘걸로"): up to 1.0 per sound,
+  // and another picture blocks it / makes it 'wrong' only when heard ≈ exactly while the target is 1.3+ further off. A vowel
+  // and the word's first sound must still be heard (no hum, no "apple", no "hello"). Saved readings, 151 right words:
+  // right 92 → 97 %, lost as 'wrong' 1.5 → 0 %; another picture on the table passing 6 → 30 %, apple/hello/Korean 1 → 13 %.
+  PhonicsAPI.okMax = 1.0;
+  PhonicsAPI.wrongGap = 1.3;
   PhonicsAPI.init().then(showApi);
   window.__ec = { G, buzz, startGame, showTitle, fake, mon, M3, wait, held, judgeSpeech, jump: () => jumpNow && jumpNow(),
     chars: () => ({ wallet: left(), earned: wallet.earned, spent: wallet.spent, owned: [...owned], pick: { ...pick } }), openChars, closeChars,
