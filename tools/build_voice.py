@@ -31,7 +31,7 @@ T_INS = ['Speak like a cheerful, energetic 7-year-old boy: bright and excited.',
          'Like a cheerful, energetic 7-year-old boy: bright, excited and clear.']
 TAKE_OF = {'k:chance2': 1}   # key -> instruction variant (a re-take needs a different instruction: the server is deterministic)
 #   k:chance2 take 0 was read back as '…차례요!'
-TEXT_OF = {'k:hello': '안녕! 아이 캐치 놀이 하자!'}   # spaced: '아이캐치' as one word was misread
+TEXT_OF = {'k:hello': '안녕! 우리 아이 캐치 놀이 해 볼까?'}   # spaced: '아이캐치' as one word was misread
 
 WJ = json.loads((ROOT / 'js/words.js').read_text(encoding='utf-8').split('=', 1)[1].rstrip().rstrip(';'))
 WORDS = [w['w'] for w in WJ['words']]
@@ -65,13 +65,13 @@ LINES = {
     'goodtry': 'Good try!',
 }
 LINES_KO = {
-    'hello': '안녕! 아이캐치 놀이 하자!',
-    'rule1': '두 카드를 잘 봐. 똑같은 그림이 딱 하나 있어!',
+    'hello': '안녕! 우리 아이캐치 놀이 해 볼까?',
+    'rule1': '카드 두 장을 잘 봐! 똑같은 그림이 딱 하나 숨어 있어!',
     'rule2': '찾았으면 버튼을 누르고 크게 말해 봐!',
-    'rule3': '먼저 맞히는 친구가 카드를 가져가!',
+    'rule3': '먼저 맞힌 친구가 카드를 가져가는 거야!',
     'ready': '준비, 시작!',
     'sayit': '말해 봐!',
-    'again': '한 번 더 말해 봐!',
+    'again': '한 번 더 말해 볼까?',
     'oops': '앗, 그게 아니야.',
     'chance1': '1번 친구 차례야!',
     'chance2': '2번 친구 차례야!',
@@ -86,9 +86,9 @@ LINES_KO = {
     'win2': '2번 친구가 이겼어!',
     'draw': '비겼어! 둘 다 잘했어!',
     'playagain': '한 번 더 할까?',
-    'micask': '마이크를 허용해 줘.',
+    'micask': '네 목소리를 들을 수 있게 마이크를 켜 줘!',
     'pressstart': '시작 버튼을 눌러 봐!',
-    'jump': '넘어가고 싶으면 점프 버튼을 눌러!',
+    'jump': '어려우면 점프 버튼을 눌러서 넘어가도 돼!',
     'goodtry': '괜찮아, 다음엔 잘할 수 있어!',   # (user 2026-12-02: a miss's consolation, not praise)
 }
 assert set(LINES) == set(LINES_KO), set(LINES) ^ set(LINES_KO)
