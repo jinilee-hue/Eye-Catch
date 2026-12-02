@@ -89,7 +89,7 @@ LINES_KO = {
     'micask': '마이크를 허용해 줘.',
     'pressstart': '시작 버튼을 눌러 봐!',
     'jump': '넘어가고 싶으면 점프 버튼을 눌러!',
-    'goodtry': '좋아, 잘했어!',
+    'goodtry': '괜찮아, 다음엔 잘할 수 있어!',   # (user 2026-12-02: a miss's consolation, not praise)
 }
 assert set(LINES) == set(LINES_KO), set(LINES) ^ set(LINES_KO)
 

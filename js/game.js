@@ -209,6 +209,7 @@
     const tok = ++G.tok;
     G.screen = 'game'; G.phase = 'intro'; G.scores = [0, 0]; G.r = 0; G.locked = [false, false]; G.pressed = [false, false];
     G.said = 0; G.jumps = 0; G.jumpTold = false; G.t0 = 0;   // for the record (finish) and the JUMP guide (once a game)
+    praise.any = [false, false]; praise.run = [0, 0];
     G.lost = [0, 0]; G.rounds = ROUNDS;              // cards each player gave back for a wrong word; rounds (+1 per card back)
     G.lv = LV.level; $('#lvTag b').textContent = G.lv; $('#lvTag').setAttribute('aria-label', 'Level ' + G.lv);   // the saved level
     clearTimers(); S.stopVoice();
@@ -359,7 +360,7 @@
     if (!alive(tok)) return;
     setBuzz(p, 'down', false); setBuzz(p, 'listen', false); setBuzz(p, 'thinking', false); plateEl[p].classList.remove('turn');
     if (res === 'ok') await win(p, tok);
-    else if (res === 'jump' || res === 'nojudge') { if (res === 'jump') G.jumps++; await nobody(tok); }   // nobody gets the card
+    else if (res === 'jump' || res === 'nojudge') { if (res === 'jump') { G.jumps++; praiseNow(p, false); } await nobody(tok); }   // nobody gets the card
     else await miss(p, tok, res);
   }
 
@@ -483,6 +484,18 @@
   }
   function hideWord() { const el = $('#wordPop'); Card3D.deckPeek(true); if (el.classList.contains('show')) { el.classList.remove('show'); el.classList.add('hide'); } }
 
+  // praise only at the moments that matter (user 2026-12-02: "게임 중간에 독려를 너무 많이 하는것도 학습에 방해가 되는거 같아" — the
+  // phonics games' shared rule), for each child on their own: their first word said right in the game, then each time their
+  // words said right in a row reach 3 (the count starts again from 0 after that, and after their miss or JUMP). The result's
+  // lines stay. Every other win keeps its chant, word card, sparkles and card flight — only the praise voice is left out.
+  const praise = { any: [false, false], run: [0, 0] };
+  function praiseNow(p, ok) {
+    if (!ok) { praise.run[p] = 0; return false; }
+    praise.run[p]++;
+    if (!praise.any[p]) { praise.any[p] = true; return true; }
+    if (praise.run[p] >= 3) { praise.run[p] = 0; return true; }
+    return false;
+  }
   async function win(p, tok) {
     G.phase = 'reveal';
     const w = answer();
@@ -493,7 +506,7 @@
     FX.rays(1200, 900, 900);                       // behind the word, over the deck
     showWord(w, p);
     await S.chant(w); if (!alive(tok)) return;
-    await S.say(['t:great1', 't:great2', 't:great3'][Math.floor(Math.random() * 3)]); if (!alive(tok)) return;
+    if (praiseNow(p, true)) { await S.say(['t:great1', 't:great2', 't:great3'][Math.floor(Math.random() * 3)]); if (!alive(tok)) return; }
     // the left card goes to the winner
     await flyToPlate(G.left, p);
     if (!alive(tok)) return;
@@ -506,7 +519,7 @@
   }
   /** why: 'wrong' (another picture: "Oops!") | 'goodtry' (two unclear tries: "Good try!") | 'silent' (quiet ~20 s: no line) */
   async function miss(p, tok, why = 'wrong') {
-    G.locked[p] = true;
+    G.locked[p] = true; praiseNow(p, false);
     buzzEl[p].classList.add('locked');
     if (why === 'wrong') { S.sfx('wrong'); mon.oops(); await Promise.all([S.say('t:oops'), loseCard(p, tok)]); }
     else if (why === 'goodtry') { mon.hop(1); await S.say('t:goodtry'); }

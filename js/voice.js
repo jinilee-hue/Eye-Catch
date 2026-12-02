@@ -414,8 +414,8 @@ window.EC_VOICE = {
 "k:goodtry": [
 "k_goodtry.mp3",
 0.0,
-1.84,
-1.68
+1.684,
+2.345
 ]
 },
 "lines": {
@@ -470,7 +470,7 @@ window.EC_VOICE = {
 "micask": "마이크를 허용해 줘.",
 "pressstart": "시작 버튼을 눌러 봐!",
 "jump": "넘어가고 싶으면 점프 버튼을 눌러!",
-"goodtry": "좋아, 잘했어!"
+"goodtry": "괜찮아, 다음엔 잘할 수 있어!"
 },
 "wordSource": {
 "mail": "FP.K.U1L1 pack (mp3)",
