@@ -3,7 +3,13 @@
 두 장의 카드에 **딱 하나** 같은 그림이 있다. 먼저 찾은 친구가 **자기 버튼을 누르고 단어를 말하면** 튜터(눈 하나 외계인)가
 회사 phonics-api(키가 있을 때) 또는 기기 안 음성인식으로 확인하고, 맞으면 왼쪽 카드를 가져간다. 틀리면 상대에게 기회.
 10장, 많이 가진 친구가 승리.
-단어·그림·단어 음성: lesson pack `FP.K.U1L1`(공통자료)의 m단어 18개(대명사 my 제외) — mail man map mask mat match meat mice milk mirror mitt monkey moon mop mouse mouth mug mushroom. 한 판에 두 카드로 11개가 보인다.
+단어·그림·단어 음성: FPR K **Lesson 1~10** (2026-12-08 사용자: "lesson10까지는 이어서 할수 있게", 그림·음가는 콘스텔라 lesson pack).
+- Lesson 1 = lesson pack `FP.K.U1L1`(공통자료)의 m단어 18개(대명사 my 제외) — mail man map mask mat match meat mice milk mirror mitt monkey moon mop mouse mouth mug mushroom. 그대로.
+- Lesson 2~10 = `phonics-kit/tools/lessons.py` 공용 표(그 레슨 소리 단어 중 pack 그림 + 공식 녹음이 둘 다 있는 것): L2 short a 14 · L3 s 10 · L4 t 12 · L5 p 7 · L6 n 6 · L7 short i 10 · L8 c 10 · L9 f 8 · L10 d 9.
+- **단어가 적은 레슨**: 8그림 카드의 체인에는 단어가 15개 필요하다(다음 카드 = 정답 + 앞 카드에 없는 7개). 모자라면 카드마다 그 레슨 단어를
+  (단어 수 + 1) ÷ 2개 넣고 나머지를 **복습 단어**(앞 레슨 단어, 가까운 레슨부터 · 그 소리로 오해할 단어 제외 · 레슨 단어와 운이 같은 단어 제외: L5의 tie↔pie)로 채운다.
+  찾아야 하는 같은 그림(정답)은 **항상 그 레슨 단어**다. 예: L6 n 8그림 = n단어 3 + 복습 5, L2 8그림 = a단어 7 + 복습 1, L1은 언제나 m단어만.
+- 음가: 각 pack의 `phonemes/<글자>.mp3` → 정답 때 "/a/ /a/ cat"처럼 그 레슨 소리로 읽는다. 정답 단어 카드는 자음 레슨은 첫 글자, 모음 레슨(a·i)은 그 모음 글자를 분홍으로.
 
 ## 발음 판정 = phonics-api (파닉스 공통 규칙, 2026-11-19)
 - 타이틀 왼쪽 위 열쇠 버튼 → 키 입력(기기마다 한 번, `localStorage.phonics_api_key`). 점: 민트 = 회사 서버가 판정, 모래색 = 기기 안 판정.
@@ -24,12 +30,15 @@
 - 침묵 → "Say it!" 한 번 더, 약 22초(8초 + 11초) 동안 말이 없으면 상대에게 기회. 게임마다 첫 조용한 차례에 한 번,
   말하는 친구의 장갑이 JUMP를 두 번 톡톡 + "어려우면 점프 버튼을 눌러서 넘어가도 돼!".
 - 게임이 끝나면 공통 기록 `phonics.progress`(`js/phonics-progress.js` = phonics-kit 사본)에 `eye-catch`로 저장:
-  level(그 판의 레벨), p1·p2(카드 수), cards, winner(1/2, 비김 0), rounds, words(말해서 맞힌 수), jumps, time(첫 카드부터 초). 레벨이 바뀌면 `setLevel`.
+  level(그 판의 레벨), lesson(그 판의 레슨 1~10), p1·p2(카드 수), cards, winner(1/2, 비김 0), rounds, words(말해서 맞힌 수), jumps, time(첫 카드부터 초). 레벨이나 레슨이 바뀌면 `setLevel`(레슨 안의 레벨).
 
 ## 레벨 (파닉스 공통 규칙, 2026-11-22 · phonics-kit README "공통 규칙: 레벨")
-- 고르지 않는다. 기기 하나에 레벨 하나(두 친구 공용), `localStorage.ecLevel` `{level, poor}` — 없으면 공통 기록의 level, 없으면 1.
-- 판이 끝나면 두 친구가 가진 카드 합계로: 7장 이상 → 다음 판 +1(결과에 LEVEL UP! + 새 번호 메달), 4장 이하 → 같은 레벨,
-  두 판 연속 4장 이하 → 한 칸 내려감, 5~6장 → 같은 레벨(연속 기록 초기화). 게임 화면 로고 밑에 'LEVEL n'(표시만, 규칙 설명 중엔 숨김).
+- 고르지 않는다. 기기 하나에 자리 하나(두 친구 공용), `localStorage.ecLevel` `{lesson, level, poor}` — 두 축: 레슨(1~10) 안에서 레벨(1~6).
+  레슨 전의 저장 `{level, poor}`는 Lesson 1의 그 레벨로 이어진다. 저장이 없으면 공통 기록의 level + 마지막 판의 lesson, 없으면 Lesson 1 레벨 1.
+- 판이 끝나면 두 친구가 가진 카드 합계로: 7장 이상 → 다음 판 +1(결과에 LEVEL UP! + 새 번호 메달), 레벨 6에서 잘하면 **다음 레슨 레벨 1**
+  (결과에 NEXT LESSON! + LESSON 메달), Lesson 10 레벨 6은 그대로. 4장 이하 → 같은 레벨, 두 판 연속 4장 이하 → 한 칸 내려감(1 밑으로·앞 레슨으로는 안 감),
+  5~6장 → 같은 레벨(연속 기록 초기화). 게임 화면 로고 밑에 'LESSON n Xx · LEVEL n'(표시만, 규칙 설명 중엔 숨김).
+- 레슨 2~10의 그림·소리는 그 레슨을 처음 할 때 `js/lessons/art-L<k>.js`·`voice-L<n>.js`(data URL·base64, file://에서도 됨)로 읽는다(`Cards.use`).
 - `js/game.js` `LEVELS`: 1 = 카드당 그림 4(2-2줄) · 2 = 5(3-2/2-3줄) · 3 = 6(2-3-1/1-3-2, 레벨 전 그대로) · 4 = 6 + 그림 회전(±90°)
   · 5 = 7 + 회전(아무 각도) · 6 = 8 + 회전 + 크기 섞임(1.2~0.8배), 정답 자동 공개 42초 → 30초(힌트는 1/3·2/3 지점).
 - 카드 앞면(`js/card3d.js` `layout`): 똑바른 카드는 줄 배치(그림 0.65 / 0.55 / 0.50), 회전 카드는 그림을 감싸는 원을 원 안에 채워 넣기
@@ -41,13 +50,13 @@
 - 마이크·음성인식은 http(s)에서만 된다. `index.html` 을 파일로 열면(file://) 버튼을 누른 친구가 **그림을 눌러** 답한다.
 - 키보드: 1번 친구 `A`/`←`, 2번 친구 `L`/`→`, 타이틀에서 `Space` = 시작.
 - URL 옵션: `?fast=1`(규칙 설명 생략) `?tap=1`(마이크가 없는 기기처럼 — 말을 못 하면 카드 없음) `?fake=1`(QA: `__ec.fake.push('ok'|'wrong'|'unclear'|'silence'|'nojudge'|'hold')`, hold = 30초 대기 → JUMP 시험)
-  `?answer=moon`(첫 라운드 정답 고정) `?log=1`(인식 결과 콘솔 출력).
+  `?answer=moon`(첫 라운드 정답 고정) `?log=1`(인식 결과 콘솔 출력) `?lesson=4&step=1`(QA: 그 레슨·레벨부터, 판이 끝나면 거기서 이어짐).
 
 ## 구조 (빌드 없음, Vanilla JS)
 | 파일 | 역할 |
 |---|---|
 | `js/game.js` | 진행(타이틀 → 규칙 데모 → 10라운드 → 결과), 버저, 판정 흐름 |
-| `js/cards.js` | 덱(연속한 두 카드가 정확히 1개 공유하는 체인) |
+| `js/cards.js` | 레슨(1~10)과 덱(연속한 두 카드가 정확히 1개 공유하는 체인, 단어가 적은 레슨은 복습 단어로 채움), 레슨 파일 읽기(`Cards.use`) |
 | `js/card3d.js` | 카드 = 튜터와 같은 3D 장면의 실제 3D 오브젝트(사용자: "카드들도 3d 형태로"). 광택 테두리가 솟은 두꺼운 원판(lathe) + 앞면 캔버스 텍스처(그림 2-3-1/1-3-2 줄 + 단어, 맞힌 그림 노란 타일) + 뒷면 햇살 무늬. 하늘색/금색/plain(타이틀). 덱(뒷면 코인 더미), 탭 모드 피킹(raycast → UV → 칸) |
 | `js/monster.js` | 3D 튜터 — 모델 시트(design/model_sheet.png) 기반 SDF 클레이 모델, 눈·눈꺼풀·입모양 3단·팔·다리 리그 |
 | `js/tin3d.js` | 타이틀의 분홍 EYE CATCH 카드통(3D, 목업 기준): 옆면 EYE CATCH와 뚜껑의 로고·별·안쪽 단은 높이맵으로 정점을 밀어 올린 실제 입체(bump 아님), 말린 테두리 lathe, 깊은 뚜껑 옆띠, 안쪽 카드 더미 + 실제 카드. 폰트·로고 로드 후 1회 생성 |
@@ -58,8 +67,12 @@
 | `js/audio.js` | 튜터 음성(base64), 효과음 합성, 배경음악, 입모양용 음량 |
 
 ## 생성물 (손으로 고치지 말 것)
-- `js/words.js`, `js/cards-art.js`, `assets/cards/*` ← `uv run --with pillow python tools/build_cards.py`
-  (lesson pack 그림 = 대표이미지, 알파 경계로 자름 — moon은 원본이 남색 정사각 하늘이라 사각으로 남는다. `ph` = 서버 G2P 기대 소리열)
+- `js/words.js`, `js/cards-art.js`, `js/lessons/art-L*.js`, `assets/cards/*` ← `uv run --with pillow python tools/build_cards.py`
+  (lesson pack 그림 = 대표이미지, 알파 경계로 자름 — moon은 원본이 남색 정사각 하늘이라 사각으로 남는다. `ph` = 서버 G2P 기대 소리열.
+  words.js: `words` = Lesson 1, `more` = 레슨 2~10 그림, `lessons` = 레슨별 targets·review·필요한 art 파일. 두 레슨에 나오는 단어(cat L2·L8 등)는 그림 하나)
+- `js/lessons/voice-L*.js`, `assets/voice/lessons/*` ← `uv run --with numpy python tools/build_voice.py --lessons` (레슨 2~10 단어 공식 녹음 + 음가, Lesson 1과 같은 자르기·음량.
+  튜터 대사에는 글자를 말하는 줄이 없어 새 대사는 없다. 옵션 없이 돌리면 전부 다시 만든다)
+- `js/lesson-v.js` ← `python3 tools/stamp.py` (레슨 파일 해시 — 나중에 읽는 레슨 파일도 캐시된 옛 파일과 섞이지 않게)
 - `js/art.js`, `assets/img/*` ← `tools/cut_sprites.py`(목업에서 START·match!·아바타 컷) → `tools/build_art.py` (배경·로고 = 사용자 파일 `design/eyecatch_bg.png`, `eyecatch_logo.png`)
 - `js/voice.js`, `js/voice-data.js`, `assets/voice/*` ← `zsh -ic '/Users/jini/.local/bin/uv run --with numpy python tools/build_voice.py'`
   - 단어·/m/ 음가: lesson pack 음성(mirror·mitt·mushroom은 pack의 WAV, 나머지 공식 MP3).

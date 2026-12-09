@@ -21,10 +21,20 @@
 
   // ── pictures (data URLs: fine for WebGL textures from file:// too) ───────────────────────────────────
   const IMG = {};
-  const ready = Promise.all(W.map(w => new Promise(res => {
+  const loadImg = w => new Promise(res => {
     const im = new Image(); im.onload = () => res(); im.onerror = () => res();
-    im.src = ART[w.w] || w.img; IMG[w.w] = im;
-  }))).then(() => (document.fonts ? document.fonts.load('700 48px "Baloo 2"') : null)).catch(() => null);
+    im.src = (window.EC_CARD_ART || ART)[w.w] || w.img; IMG[w.w] = im;
+  });
+  const ready = Promise.all(W.map(loadImg)).then(() => (document.fonts ? document.fonts.load('700 48px "Baloo 2"') : null)).catch(() => null);
+  /** lessons 2-10 (js/cards.js Cards.use): their pictures, once their js/lessons/art-L<k>.js is in; resolves when drawn-ready */
+  function addWords(list) {
+    return Promise.all(list.filter(Boolean).map(w => {
+      AR[w.w] = w.ar || 1;
+      const im = IMG[w.w];
+      if (!im) return loadImg(w);
+      return im.complete ? null : new Promise(res => { im.addEventListener('load', res, { once: true }); im.addEventListener('error', res, { once: true }); });
+    }));
+  }
 
   // ── shared geometry: radius 1, axis along z, front face at +T/2 ────────────────────────────────────
   const T = 0.085, RIN = 0.885;
@@ -573,5 +583,5 @@
   /** a match: the rays flare up and the sparkles brighten for a moment */
   function burst() { if (amb) amb.boost = 1; }
 
-  window.Card3D = { make, ambient, burst, deckPeek, pick, ready, setDeck, hideDeck, drawLogo2, logoReady, all: cards, layout, FR };
+  window.Card3D = { make, ambient, burst, deckPeek, pick, ready, addWords, setDeck, hideDeck, drawLogo2, logoReady, all: cards, layout, FR };
 })();

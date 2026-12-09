@@ -273,6 +273,9 @@ img { -webkit-user-drag: none; user-select: none; }
   box-shadow: 0 8px 14px var(--btn-drop), inset 0 4px 0 var(--btn-gloss); transition: opacity .3s; }
 .lv-tag span { font-size: 36px; letter-spacing: .08em; }
 .lv-tag b { font-size: 52px; }
+/* the lesson (js/cards.js, FPR K 1-10): "LESSON 2 Aa · LEVEL 3" — the letter pair, a dot between lesson and level */
+.lv-tag em { font-style: normal; font-size: 44px; margin-left: 2px; }
+.lv-tag .sep { width: 10px; height: 10px; border-radius: 50%; background: currentColor; margin: 0 8px; flex: none; }
 .skip-btn.show ~ .lv-tag { opacity: 0; }
 
 /* the word, big, after a match: under the small logo, above the cards (the tutor stands at the bottom) */
@@ -388,6 +391,7 @@ img { -webkit-user-drag: none; user-select: none; }
 .result.up .res-level .medal { animation: lvGlow 1.6s ease-in-out 2.1s infinite; }
 .res-level .medal small { font-size: 32px; letter-spacing: .08em; text-shadow: 0 3px 0 var(--orange-deep); }
 .res-level .medal b { font-size: 84px; padding-top: 4px; }
+.res-level.lesson .medal small { font-size: 27px; letter-spacing: .04em; }   /* "LESSON" (next lesson) inside the same medal */
 @keyframes lvUp { from { transform: scale(.2) rotate(-8deg); opacity: 0; } }
 @keyframes lvGlow { 50% { filter: drop-shadow(0 0 24px var(--tile-glow)); scale: 1.06; } }
 .res-btns { display: flex; justify-content: center; gap: 50px; }
@@ -588,10 +592,13 @@ img { -webkit-user-drag: none; user-select: none; }
   .chars-close { width: calc(44px / var(--k)); height: calc(44px / var(--k)); }
   /* SKIP: 44 px high, 19 px word, still in the gap under the logo */
   .skip-btn { height: calc(44px / var(--k)); padding: 0 calc(18px / var(--k)); font-size: calc(19px / var(--k)); }
-  /* LEVEL n under the logo: 12 px label, 17 px number */
-  .lv-tag { height: calc(24px / var(--k)); padding: calc(2px / var(--k)) calc(10px / var(--k)) 0; gap: calc(4px / var(--k)); border-radius: calc(12px / var(--k)); }
-  .lv-tag span { font-size: calc(12px / var(--k)); }
-  .lv-tag b { font-size: calc(17px / var(--k)); }
+  /* LESSON n Xx · LEVEL n under the logo: 11 px labels, 15 px numbers — tighter than the big screens' so the longer tag
+     ("LESSON 10 Dd · LEVEL 6") stays clear of both cards' rims */
+  .lv-tag { height: calc(24px / var(--k)); padding: calc(2px / var(--k)) calc(8px / var(--k)) 0; gap: calc(3px / var(--k)); border-radius: calc(12px / var(--k)); }
+  .lv-tag span { font-size: calc(11px / var(--k)); letter-spacing: .04em; }
+  .lv-tag b { font-size: calc(15px / var(--k)); }
+  .lv-tag em { font-size: calc(12.5px / var(--k)); }
+  .lv-tag .sep { width: calc(3px / var(--k)); height: calc(3px / var(--k)); margin: 0 calc(2px / var(--k)); }
   /* the pads: the player's name 12.5 px */
   .plate .pname { font-size: calc(12.5px / var(--k)); }
   /* each player's pad (score capsule + face button) grows as one, from its screen corner, so the button is 88 px
@@ -625,6 +632,7 @@ img { -webkit-user-drag: none; user-select: none; }
   .start { width: calc(183px / var(--k)); height: calc(64px / var(--k)); left: calc(1200px - 91.5px / var(--k)); top: calc(1542px - 32px / var(--k)); border-radius: calc(32px / var(--k)); }
   .res-level .medal { width: calc(46px / var(--k)); height: calc(46px / var(--k)); }
   .res-level .medal small { font-size: calc(12px / var(--k)); }
+  .res-level.lesson .medal small { font-size: calc(10px / var(--k)); }
   .res-level .medal b { font-size: calc(20px / var(--k)); }
   /* CHARACTERS: the player tabs 42 px high, 14 px names; the prices 13 px */
   .ptab { height: calc(42px / var(--k)); gap: calc(5px / var(--k)); padding: 0 calc(14px / var(--k)) 0 calc(4px / var(--k)); border-radius: calc(21px / var(--k)); font-size: calc(14px / var(--k)); }

@@ -1,6 +1,7 @@
 /* Eye Catch — sound: tutor voice clips (js/voice.js + base64 js/voice-data.js, so file:// plays), synthesized SFX,
  * background music (js/bgm-data.js, optional), and the voice level for the tutor's mouth.
- * Keys: 't:x' English line ('k:x' its Korean take, used when lang = 'ko'), 'w:word', 's:m' (letter sound).
+ * Keys: 't:x' English line ('k:x' its Korean take, used when lang = 'ko'), 'w:word', 's:m' (letter sound; 's:a', 's:t' …
+ * for lessons 2-10, added by A.addClips).
  */
 (function () {
   'use strict';
@@ -83,8 +84,14 @@
       if (gap && my === seqTok) await wait(gap * 1000);
     }
   };
-  /** "/m/ /m/ moon" */
-  A.chant = word => A.seq(['s:m', 0.12, 's:m', 0.18, 'w:' + word], 0.05);
+  /** "/m/ /m/ moon" — the lesson's letter sound (js/cards.js Cards.use sets A.sound: 'a' -> "/a/ /a/ cat") */
+  A.sound = 'm';
+  A.chant = word => { const s = 's:' + (V.clips['s:' + A.sound] ? A.sound : 'm'); return A.seq([s, 0.12, s, 0.18, 'w:' + word], 0.05); };
+  /** lessons 2-10 (js/lessons/voice-L<n>.js): their word clips and letter sound join the table */
+  A.addClips = function (clips, data) {
+    Object.assign(V.clips, clips || {}); Object.assign(DATA, data || {});
+    if (A.ctx) Object.keys(clips || {}).forEach(k => decode(k));
+  };
   function stopCur() { if (cur) { try { cur.onended = null; cur.stop(); } catch (e) { /* done */ } cur = null; talk(-1); } }
   A.stopVoice = function () { voiceTok++; seqTok++; stopCur(); };
   function talk(d) { A.talking = Math.max(0, A.talking + d); duck(); }

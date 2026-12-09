@@ -1,10 +1,26 @@
-"""Card pictures + word list: FPR K Unit 1 Lesson 1 (Mm) — all 18 m-words of the lesson pack (user 2026-11-22: the games use
-the lesson pack, so 18 like Puzzle and Magic Block — mail mask mat match mice mouth joined the first 12; 'my' has no picture
-to find). Source = the lesson pack (Phonics/공통자료/FP.K.U1L1-lesson-pack, read through
-phonics-kit/tools/lessonpack.py): its pictures are the representative images (공통이미지자료/FPR K_U1,2 대표이미지).
-Each picture is trimmed to its alpha box (moon keeps its square night sky) -> assets/cards/<w>.webp (max 420 px)
-+ js/words.js (with `ph`, the expected phonemes the phonics-api judge compares with) + js/cards-art.js (data URLs).
-uv run --with pillow python tools/build_cards.py
+"""Card pictures + word lists: FPR K Lessons 1-10 (user 2026-12-08: "파닉스 lesson별 게임들은 lesson10까지는 이어서 할수 있게
+업데이트해. 그리고 이미지 및 음가는 콘스텔라에서 필요한거 다운받아").
+
+Lesson 1 (Mm) = the game's 18 m-words, as before (user 2026-11-22: the games use the lesson pack, so 18 like Puzzle and
+Magic Block — mail mask mat match mice mouth joined the first 12; 'my' has no picture to find): js/words.js `words` and
+js/cards-art.js are built exactly as they were.
+Lessons 2-10 = phonics-kit/tools/lessons.py (the shared table: each lesson's sound words with the pack's picture AND
+official recording). Source = the Constella lesson packs in Phonics/공통자료/<tb_id>-lesson-pack (their pictures are the
+representative images). A word that is a target in two lessons (cat L2 / L8, fin L7 / L9 …) has one picture: its first.
+
+Review words: a card of 8 pictures needs 15 different words for the chain (card i+1 = the answer + 7 pictures card i
+doesn't have); later lessons have fewer (L6 n: 6). js/cards.js then puts c = (targets + 1) // 2 of the lesson's words on
+every card — so the shared picture to find is ALWAYS one of them — and fills the rest with review words: earlier lessons'
+targets, nearest lesson first, that can't be mistaken for the sound (lessons.is_other) and don't rhyme with a target
+(tie / pie: same sounds after the first — the judge would hear one for the other). Enough for 2 × the fillers of the
+8-picture card + 2.
+
+Each picture is trimmed to its alpha box (moon keeps its square night sky) -> assets/cards/<w>.webp (max 420 px).
+js/words.js: `words` (Lesson 1, with `ph` = the expected phonemes the phonics-api judge compares with), `more` (the
+pictures of lessons 2-10), `lessons` (n, label, sound, kind, targets, review, art = the js/lessons/art-L<k>.js files it
+needs). js/cards-art.js = Lesson 1's data URLs, js/lessons/art-L<n>.js = the data URLs of the words first met in lesson n
+(the 3D cards draw them into a WebGL texture; file:// pages can't put image FILES into WebGL).
+uv run --with pillow python tools/build_cards.py      (then tools/build_voice.py --lessons, then python3 tools/stamp.py)
 """
 import base64, json, pathlib, sys
 from PIL import Image
@@ -13,31 +29,93 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 KIT = pathlib.Path.home() / 'Documents/Jini/2026/Phonics/phonics-kit'
 sys.path.insert(0, str(KIT / 'tools'))
 import lessonpack  # noqa: E402
+import lessons  # noqa: E402
+import papi  # noqa: E402
 
 TB = 'FP.K.U1L1'
 WORDS = 'mail man map mask mat match meat mice milk mirror mitt monkey moon mop mouse mouth mug mushroom'.split()
 assert len(WORDS) == 18
+MAX_PER = 8                                   # the most pictures on a card (js/game.js LEVELS)
 OUT = ROOT / 'assets/cards'
 OUT.mkdir(parents=True, exist_ok=True)
+LOUT = ROOT / 'js/lessons'
+LOUT.mkdir(parents=True, exist_ok=True)
 
-pk = lessonpack.load(lessonpack.pack_dir(TB))
-lessonpack.phonemes(pk)
-words = []
-for w in WORDS:
-    e = pk['words'][w]
+
+def picture(e, w):
     im = Image.open(e['image']).convert('RGBA')
     a = im.split()[3].point(lambda v: 255 if v > 8 else 0)
     im = im.crop(a.getbbox())
     im.thumbnail((420, 420), Image.LANCZOS)
     im.save(OUT / f'{w}.webp', quality=88, method=6)
+    return im
+
+
+def data_url(w):
+    return 'data:image/webp;base64,' + base64.b64encode((OUT / f'{w}.webp').read_bytes()).decode()
+
+
+# ── Lesson 1: exactly as before ─────────────────────────────────────────────────────────────────────────────
+pk = lessonpack.load(lessonpack.pack_dir(TB))
+lessonpack.phonemes(pk)
+words = []
+for w in WORDS:
+    e = pk['words'][w]
+    im = picture(e, w)
     words.append({'w': w, 'ko': e['ko'], 'ph': e['ph'], 'img': f'assets/cards/{w}.webp', 'ar': round(im.width / im.height, 3)})
     print(w, im.size, ' '.join(e['ph']))
 data = {'book': pk['book'], 'pack': TB, 'resource_version': pk['resource_version'], 'unit': pk['unit'], 'lesson': 1,
         'title': 'Mm', 'sound': pk['sound']['text'], 'words': words}
-# the same pictures as data URLs: the 3D cards draw them into a WebGL texture, and file:// pages can't put image
-# FILES into WebGL (Toy Catch's lesson) — data URLs work everywhere
-art = {w['w']: 'data:image/webp;base64,' + base64.b64encode((OUT / f"{w['w']}.webp").read_bytes()).decode() for w in words}
+art = {w['w']: data_url(w['w']) for w in words}
 (ROOT / 'js/cards-art.js').write_text('/* generated by tools/build_cards.py — do not edit */\nwindow.EC_CARD_ART = '
                                       + json.dumps(art) + ';\n', encoding='utf-8')
+
+# ── Lessons 2-10 ────────────────────────────────────────────────────────────────────────────────────────────
+PH = {w['w']: w['ph'] for w in words}
+home = {w: 1 for w in WORDS}                  # word -> the lesson whose art file has its picture
+more = {}
+table = [{'n': 1, 'tb': TB, 'label': 'Mm', 'letter': 'Mm', 'sound': 'm', 'kind': 'consonant', 'targets': WORDS, 'review': [], 'art': []}]
+targets_of = {1: WORDS}
+for n in lessons.ALL[1:]:
+    L = lessons.lesson(n)
+    lp = lessonpack.load(L['pack'])
+    lessonpack.phonemes(lp, log=lambda *a: None)
+    T = []
+    for e in L['targets']:
+        w = e['w'].lower()
+        T.append(w)
+        if w in home:
+            continue
+        own = lp['words'].get(w)
+        # a word the pack only has inside a sentence ("cuts" with cut.png / cut.mp3, lessons.py) gets its own G2P
+        ph = own['ph'] if own and own['image'] == e['image'] and own['ph'] else papi.g2p([w], log=lambda *a: None)[w]
+        im = picture(e, w)
+        home[w] = n
+        PH[w] = ph
+        more[w] = {'w': w, 'ko': e['ko'], 'ph': ph, 'img': f'assets/cards/{w}.webp', 'ar': round(im.width / im.height, 3), 'lesson': n}
+    targets_of[n] = T
+    c = (len(T) + 1) // 2                     # js/cards.js: the lesson's words on a card when they are too few for the chain
+    need = 0 if len(T) >= 2 * MAX_PER - 1 else 2 * (MAX_PER - c) + 2
+    rhyme = {tuple(PH[t][1:]) for t in T if len(PH[t]) > 1}
+    R, k = [], n - 1
+    while len(R) < need and k >= 1:
+        for w in targets_of[k]:
+            if w in T or w in R or not lessons.is_other(w, L['sound'], L['kind']) or tuple(PH[w][1:]) in rhyme:
+                continue
+            R.append(w)
+        k -= 1
+    assert len(R) >= need - 2, (n, R)
+    letter = L['sound'].upper() + L['sound']
+    table.append({'n': n, 'tb': L['tb_id'], 'label': L['label'], 'letter': letter, 'sound': L['sound'], 'kind': L['kind'],
+                  'targets': T, 'review': R, 'art': sorted({home[w] for w in T + R} - {1})})
+    print(f"L{n} {letter} {L['kind']:9} targets {len(T):2} {' '.join(T)}\n{'':24}review  {len(R):2} {' '.join(R)}")
+
+for n in lessons.ALL[1:]:
+    mine = {w: data_url(w) for w, h in home.items() if h == n}
+    (LOUT / f'art-L{n}.js').write_text('/* generated by tools/build_cards.py — do not edit */\nObject.assign(window.EC_CARD_ART = window.EC_CARD_ART || {}, '
+                                       + json.dumps(mine) + ');\n', encoding='utf-8')
+data['more'] = list(more.values())
+data['lessons'] = table
 (ROOT / 'js/words.js').write_text('/* generated by tools/build_cards.py — do not edit */\nwindow.EC_WORDS = '
                                   + json.dumps(data, ensure_ascii=False, indent=1) + ';\n', encoding='utf-8')
+print(f'{len(more)} more pictures; art files', sorted(f.name for f in LOUT.glob('art-L*.js')))

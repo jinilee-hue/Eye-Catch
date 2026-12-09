@@ -48,7 +48,10 @@
   }
   const words = s => (String(s).toLowerCase().match(/[a-z]+/g) || []);
   const SAME = { meat: ['meet'], mitt: ['mit', 'mitts'], mouse: ['mouses'], man: ['men'], mail: ['mails', 'male'], mask: ['masks'], mat: ['mats', 'matt'], match: ['matches'], mice: [], mouth: ['mouths'], monkey: ['monkeys'], mushroom: ['mushrooms'], mirror: ['mirrors', 'mira', 'mirra', 'miro', 'mirro'], moon: ['moons'], milk: ['milks'], mug: ['mugs', 'muck', 'mugg'], map: ['maps'], mop: ['mops'] };
-  const said = (w, text) => { const ws = words(text); return ws.includes(w) || (SAME[w] || []).some(x => ws.includes(x)); };
+  // lessons 2-10 (js/words.js): whisper writes some of their words as a homophone or a digit; any word counts in the plural too
+  Object.assign(SAME, { see: ['sea', 'c'], sun: ['son'], sock: ['sox'], ten: ['10'], tie: ['thai'], toe: ['tow'], tail: ['tale'],
+    pie: ['pi'], nose: ['knows'], ant: ['aunt'], ax: ['axe', 'axes'], inch: ['inches'], fin: ['finn'], fish: ['fishes'] });
+  const said = (w, text) => { const ws = words(text); return ws.includes(w) || ws.includes(w + 's') || (SAME[w] || []).some(x => ws.includes(x)); };
 
   STT.judge = async function (pcm16k, target, rivals) {
     if (STT.state === 'loading') await STT.whenReady(20000);

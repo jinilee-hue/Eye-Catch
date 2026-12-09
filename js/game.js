@@ -9,11 +9,15 @@
  * judged skips it with no card. A finished game is saved to the shared record (js/phonics-progress.js, 'eye-catch').
  * Every card won adds one to the wallet, spent on player faces in CHARACTERS (the title's face button; localStorage
  * 'ecWallet', 'ecChars', 'ecPick'); the result shows 0–3 stars each.
- * Levels (LEVELS, phonics-kit README "공통 규칙: 레벨"): never picked, one for the device — START plays the saved level
- * (localStorage 'ecLevel' { level, poor }); 7+ of the 10 cards won together -> the next game is one up ("LEVEL UP!" on the
- * result), 4 or fewer twice in a row -> one down, else the same. The game screen shows "LEVEL n" under the logo.
+ * Levels (LEVELS, phonics-kit README "공통 규칙: 레벨"): never picked, one for the device — START plays the saved place
+ * (localStorage 'ecLevel' { lesson, level, poor }): two axes, the FPR K lesson (1-10, js/cards.js — user 2026-12-08:
+ * "lesson10까지는 이어서 할수 있게") and inside it the level (1-6, LEVELS). 7+ of the 10 cards won together -> the next game is
+ * one level up ("LEVEL UP!" on the result); after level 6 the next lesson at level 1 ("NEXT LESSON!", the new lesson on
+ * the medal); Lesson 10 level 6 stays. 4 or fewer twice in a row -> one level down (never below 1, never an earlier
+ * lesson), else the same. The game screen shows "LESSON n Xx · LEVEL n" under the logo.
  * Test hooks: window.__ec; URL ?fast=1 (no rule demo), ?tap=1 (as if there were no microphone), ?fake=1 (scripted verdicts:
- * __ec.fake.push('ok'|'wrong'|'unclear'|'silence'|'nojudge'|'hold') — 'hold' = no verdict for 30 s, to press JUMP).
+ * __ec.fake.push('ok'|'wrong'|'unclear'|'silence'|'nojudge'|'hold') — 'hold' = no verdict for 30 s, to press JUMP),
+ * ?lesson=4&step=1 (QA: play from Lesson 4 level 1 and go on from there).
  */
 (function () {
   'use strict';
@@ -179,6 +183,12 @@
   // goes quiet (user: "어디를 눌러야 할지 모르니까 손가락이나 화살표나 뭐가 표시가 되면")
   function cue(p, on) { buzzEl[p].classList.toggle('cue', on && !G.locked[p]); }
   function renderScores() { scoreEl.forEach((e, i) => { e.textContent = G.scores[i]; }); }
+  /** under the logo: "LESSON 2 Aa · LEVEL 3" (screen words stay English) */
+  function showLevel() {
+    const les = Cards.lessons.find(x => x.n === G.lesson) || Cards.lesson, t = $('#lvTag');
+    t.innerHTML = `<span>LESSON</span><b>${les.n}</b><em>${les.letter}</em><i class="sep"></i><span>LEVEL</span><b>${G.lv}</b>`;
+    t.setAttribute('aria-label', `Lesson ${les.n} ${les.letter}, level ${G.lv}`);
+  }
   function setDeckN(n) { Card3D.setDeck(n, ...DECK, 320); }   // bigger (user: "가운데 덮힌 카드도 좀 더 키우면")
   // the two cards a little apart, the deck of the cards still to come between them (user: "남은 카드도 가운데 넣어줘,
   // 두개 카드 사이에 넣어줘")
@@ -211,12 +221,17 @@
     G.said = 0; G.jumps = 0; G.jumpTold = false; G.t0 = 0;   // for the record (finish) and the JUMP guide (once a game)
     praise.any = [false, false]; praise.run = [0, 0];
     G.lost = [0, 0]; G.rounds = ROUNDS;              // cards each player gave back for a wrong word; rounds (+1 per card back)
-    G.lv = LV.level; $('#lvTag b').textContent = G.lv; $('#lvTag').setAttribute('aria-label', 'Level ' + G.lv);   // the saved level
+    G.lv = LV.level; G.lesson = LV.lesson; showLevel();   // the saved place
     clearTimers(); S.stopVoice();
     stage.dataset.screen = 'game';
     $('#result').classList.remove('show'); if (window.Crown3D) Crown3D.hide();
     clearTitleCards(); disposeGameCards(); Tin3D.show(false); Card3D.ambient(true, ...DECK);
     resetBuzzers(); renderScores(); hideWord(); dropJump();
+    // the lesson's pictures and sounds (lessons 2-10 load when first played). A lesson that can't load (offline before it
+    // was ever played) plays the lesson there is and leaves the saved place as it is
+    const les = await Cards.use(G.lesson).catch(() => Cards.lesson);
+    if (!alive(tok)) return;
+    G.offPlace = les.n !== G.lesson; G.lesson = les.n; showLevel();
     G.deck = Cards.makeDeck(ROUNDS + 1 + SPARE, Q.get('answer'), LEVELS[G.lv - 1].per);   // the chain goes on for the cards that come back
     setDeckN(ROUNDS + 1);
     mon.setShadow(false); mon.lookAt(null); mon.rest = 'up'; mon.pose('up'); mon.setGrip(false);
@@ -293,7 +308,7 @@
   function rivals() { const a = answer(); return [...new Set([...G.left.words, ...G.right.words])].filter(w => w !== a); }
   // the spoken word: the company phonics-api first (a teacher's key on this device; js/phonics-api.js compares the
   // phonemes it heard with every picture on the table), the on-device recogniser when it can't answer
-  const PH = Object.fromEntries(window.EC_WORDS.words.map(w => [w.w, w.ph]));
+  const PH = Object.fromEntries(window.EC_WORDS.words.concat(window.EC_WORDS.more || []).map(w => [w.w, w.ph]));   // lessons 1-10
   // Both judges listen at once (user: "음성 인식률이 많이 떨어지네"; tools/qa/api_vs_device.py, 12 words × 8 voices incl. a
   // child and Korean-accented voices): the server alone passed 83 % of right words, now 90 % — the server's 'ok'; when it
   // is unsure, the picture its phonemes are nearest to (clearly, among the pictures on the table) or the on-device
@@ -472,9 +487,11 @@
   const SPK = '<svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg>';
   function showWord(w, p) {
     const el = $('#wordPop'), info = Cards.byW[w];
+    // the lesson's letter in the point colour: the first letter, or a vowel lesson's vowel (c-a-t: the a)
+    const les = Cards.lesson, at = les.kind === 'vowel' ? Math.max(0, w.indexOf(les.sound)) : 0;
     const edge = p === 0 ? ['var(--p1)', 'var(--p1-deep)'] : p === 1 ? ['var(--p2)', 'var(--p2-deep)'] : ['var(--rim-sky)', 'var(--rim-sky-deep)'];
     el.innerHTML = `<div class="word-card" style="--edge:${edge[0]};--edge-deep:${edge[1]}"><div class="pic"><img src="${info.img}" alt="" draggable="false"></div>`
-      + `<div class="word"><b>${w[0]}</b>${w.slice(1)}</div><div class="snd" role="button" aria-label="Listen: ${w}">${SPK}</div></div>`;
+      + `<div class="word">${w.slice(0, at)}<b>${w[at]}</b>${w.slice(at + 1)}</div><div class="snd" role="button" aria-label="Listen: ${w}">${SPK}</div></div>`;
     el.querySelector('.snd').addEventListener('pointerdown', (e) => { e.stopPropagation(); S.stopVoice(); S.chant(w); });
     // a long word ("mushroom") shrinks to fit the card's inner width
     const wd = el.querySelector('.word'), room = wd.clientWidth;
@@ -632,15 +649,25 @@
     $('#resTitle').textContent = win < 0 ? T[2] : T[win];
     $('#btnAgain span').textContent = 'Play again';
     $('#btnHome2 span').textContent = 'Home';
-    // the level for the next game (phonics-kit "공통 규칙: 레벨"): the two players together won 7+ cards -> one up; 4 or fewer
-    // -> a poor game, the second poor game in a row -> one down; else the same again. "LEVEL UP!" with the new number
-    const was = G.lv;
-    if (a + b >= GOOD) { LV.poor = 0; LV.level = Math.min(LEVELS.length, was + 1); }
-    else if (a + b <= POOR) { if (++LV.poor >= 2) { LV.poor = 0; LV.level = Math.max(1, was - 1); } }
-    else LV.poor = 0;
-    save('ecLevel', LV);
-    const up = LV.level > was;
-    $('#resLevel b').textContent = LV.level;
+    // the place for the next game (phonics-kit "공통 규칙: 레벨"): the two players together won 7+ cards -> one level up, after
+    // level 6 the next lesson at level 1 (Lesson 10 level 6 stays); 4 or fewer -> a poor game, the second poor game in a row
+    // -> one level down (never below 1, never back to an earlier lesson); else the same again. "LEVEL UP!" with the new
+    // level / "NEXT LESSON!" with the new lesson on the medal
+    const was = G.lv, wasL = G.lesson;
+    if (!G.offPlace) {
+      if (a + b >= GOOD) {
+        LV.poor = 0;
+        if (was < LEVELS.length) LV.level = was + 1;
+        else if (wasL < LAST_LESSON) { LV.lesson = wasL + 1; LV.level = 1; }
+      } else if (a + b <= POOR) { if (++LV.poor >= 2) { LV.poor = 0; LV.level = Math.max(1, was - 1); } }
+      else LV.poor = 0;
+      save('ecLevel', LV);
+    }
+    const nextL = LV.lesson > wasL, up = nextL || LV.level > was;
+    $('#resLevel .lu').innerHTML = candy(nextL ? 'NEXT LESSON!' : 'LEVEL UP!');
+    $('#resLevel').classList.toggle('lesson', nextL);
+    $('#resLevel small').textContent = nextL ? 'LESSON' : 'LEVEL';
+    $('#resLevel b').textContent = nextL ? LV.lesson : LV.level;
     $('#result').classList.toggle('up', up);
     if (up) setTimeout(() => { if (alive(tok)) S.sfx('sparkle'); }, 1500);   // as the LEVEL UP! badge pops in
     $('#result').classList.add('show');
@@ -652,9 +679,9 @@
     // the shared record of the phonics games (phonics-kit F1; no level select): the level played, cards per player,
     // winner (1 / 2, 0 = a tie), words said right, words jumped, cards given back for a wrong word, play time from the first deal
     try {
-      if (window.PhonicsProgress) PhonicsProgress.played('eye-catch', { level: was, p1: a, p2: b, stars1: stars[0], stars2: stars[1], cards: a + b, winner: win + 1, rounds: G.rounds,
+      if (window.PhonicsProgress) PhonicsProgress.played('eye-catch', { level: was, lesson: wasL, p1: a, p2: b, stars1: stars[0], stars2: stars[1], cards: a + b, winner: win + 1, rounds: G.rounds,
         words: G.said, jumps: G.jumps, lost: G.lost[0] + G.lost[1], time: G.t0 ? Math.round((performance.now() - G.t0) / 100) / 10 : null });
-      if (window.PhonicsProgress && LV.level !== was) PhonicsProgress.setLevel('eye-catch', LV.level);   // the next START plays it
+      if (window.PhonicsProgress && (LV.level !== was || LV.lesson !== wasL)) PhonicsProgress.setLevel('eye-catch', LV.level);   // the next START plays it
     } catch (e) { console.warn('progress', e); }
     await wait(600); if (!alive(tok)) return;
     await S.say(win < 0 ? 't:draw' : win ? 't:win2' : 't:win1'); if (!alive(tok)) return;
@@ -679,15 +706,28 @@
     save('ecWallet', wallet);
   }
   const left = () => wallet.earned - wallet.spent;
-  // the level, one for the device (both players share it): 'ecLevel' { level 1–6, poor: poor games in a row }; a device
-  // without it continues from the shared record's level (PhonicsProgress), else level 1
-  const LV = { level: 1, poor: 0 };
+  // the place, one for the device (both players share it): 'ecLevel' { lesson 1–10, level 1–6 (inside the lesson), poor:
+  // poor games in a row }. A save from before the lessons ({ level, poor }) is Lesson 1 at that level. A device without it
+  // continues from the shared record (PhonicsProgress: its level + the lesson of its last game), else Lesson 1 level 1
+  const LAST_LESSON = Cards.lessons[Cards.lessons.length - 1].n;
+  const LV = { lesson: 1, level: 1, poor: 0 };
   {
     const v = load('ecLevel', null);
-    let n = v && +v.level;
-    if (!n) try { n = window.PhonicsProgress && PhonicsProgress.get('eye-catch').level; } catch (e) { n = 0; }
+    let n = v && +v.level, les = v && +v.lesson;
+    if (!n) try {
+      const r = window.PhonicsProgress && PhonicsProgress.get('eye-catch'), h = r && r.history && r.history[0];
+      n = r && r.level; les = h && +h.lesson;
+      if (les && h.level === LEVELS.length && n === 1 && h.cards >= GOOD) les++;   // that game moved on to the next lesson
+    } catch (e) { n = 0; }
+    LV.lesson = Math.min(LAST_LESSON, Math.max(1, Math.round(+les || 1)));
     LV.level = Math.min(LEVELS.length, Math.max(1, Math.round(+n || 1)));
     LV.poor = v && +v.poor > 0 ? Math.min(1, +v.poor) : 0;
+  }
+  // QA: ?lesson=4&step=1 — play from there (the place is saved when that game ends, like any game)
+  if (Q.has('lesson') || Q.has('step')) {
+    LV.lesson = Math.min(LAST_LESSON, Math.max(1, Math.round(+Q.get('lesson') || LV.lesson)));
+    LV.level = Math.min(LEVELS.length, Math.max(1, Math.round(+Q.get('step') || 1)));
+    LV.poor = 0;
   }
   function earnCard() { wallet.earned++; save('ecWallet', wallet); }
   const charsEl = $('#chars'), walletEl = $('#wallet'), charEls = [...document.querySelectorAll('#charGrid .ch')];
@@ -707,8 +747,9 @@
     + (PRICE[b.dataset.n] ? `<i class="lock">${LOCK}</i><span class="price"><i class="mini-card"></i><b>${PRICE[b.dataset.n]}</b></span>` : '')));
   // the title in the logo's candy colours, letter by letter
   const TITLE_C = [['--p1', '--p1-deep'], ['--p2', '--p2-deep'], ['--orange', '--orange-deep'], ['--mic-on', '--mic-on-deep']];
-  $('#charsTitle').innerHTML = [...'CHARACTERS'].map((ch, i) => `<span style="--c:var(${TITLE_C[i % 4][0]});--cd:var(${TITLE_C[i % 4][1]})">${ch}</span>`).join('');
-  $('#resLevel .lu').innerHTML = [...'LEVEL UP!'].map((ch, i) => `<span style="--c:var(${TITLE_C[i % 4][0]});--cd:var(${TITLE_C[i % 4][1]})">${ch}</span>`).join('');
+  const candy = t => [...t].map((ch, i) => `<span style="--c:var(${TITLE_C[i % 4][0]});--cd:var(${TITLE_C[i % 4][1]})">${ch}</span>`).join('');
+  $('#charsTitle').innerHTML = candy('CHARACTERS');
+  $('#resLevel .lu').innerHTML = candy('LEVEL UP!');
   let tab = 0, asking = 0;                         // the player choosing (0 / 1); the locked face whose price is lit
   function renderChars() {
     walletEl.querySelector('b').textContent = left();
@@ -786,6 +827,8 @@
   mon = M3.monster;
   fit();
   showTitle();
+  // the title's cards come from the saved lesson: deal them again once its pictures are in (they are Lesson 1's till then)
+  if (LV.lesson > 1) Cards.use(LV.lesson).then(() => { if (G.screen === 'title') buildTitle(); }).catch(() => { /* START retries */ });
   requestAnimationFrame(tick);
   if (Q.has('tap')) Mic.state = 'none';
   // a looser pass for this game (user 2026-11-24: "아이캐치 발화 인식이 잘안돼" → "통과률을 좀 낮추는게 좋겠어"): 'ok' up to 0.65
@@ -801,6 +844,6 @@
   PhonicsAPI.init().then(showApi);
   window.__ec = { G, buzz, startGame, showTitle, fake, mon, M3, wait, held, judgeSpeech, jump: () => jumpNow && jumpNow(),
     chars: () => ({ wallet: left(), earned: wallet.earned, spent: wallet.spent, owned: [...owned], pick: { ...pick } }), openChars, closeChars,
-    level: () => ({ ...LV }), LEVELS };
+    level: () => ({ ...LV }), LEVELS, Cards };
   window.__ready = true;
 })();
