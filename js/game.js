@@ -724,9 +724,11 @@
     LV.poor = v && +v.poor > 0 ? Math.min(1, +v.poor) : 0;
   }
   // QA: ?lesson=4&step=1 — play from there (the place is saved when that game ends, like any game)
+  // ?lesson=N alone — a lesson's own link (Constella content per lesson, user 2026-12-10): the level the child reached in THAT lesson goes on, another lesson's place starts it at level 1
   if (Q.has('lesson') || Q.has('step')) {
-    LV.lesson = Math.min(LAST_LESSON, Math.max(1, Math.round(+Q.get('lesson') || LV.lesson)));
-    LV.level = Math.min(LEVELS.length, Math.max(1, Math.round(+Q.get('step') || 1)));
+    const lesson = Math.min(LAST_LESSON, Math.max(1, Math.round(+Q.get('lesson') || LV.lesson))), same = lesson === LV.lesson;
+    LV.lesson = lesson;
+    LV.level = Math.min(LEVELS.length, Math.max(1, Math.round(+Q.get('step') || (same ? LV.level : 1))));
     LV.poor = 0;
   }
   function earnCard() { wallet.earned++; save('ecWallet', wallet); }
