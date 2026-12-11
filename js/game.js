@@ -1,9 +1,11 @@
 /* Eye Catch — game flow.
- * Two cards on the table share exactly one picture. Spot it, hit YOUR button and say the word: the tutor's
- * recogniser (on-device whisper, js/stt.js) checks it. Right -> you take the left card, the right card slides over
- * and a new one comes from the deck. Wrong -> the other player gets the chance. 10 cards; most cards wins.
+ * Two cards on the table share exactly one picture. Spot it, hit YOUR button and say the word: the company phonics-api
+ * judges it when this device has a key (js/phonics-api.js, judgeSpeech), the on-device whisper (js/stt.js) only when the
+ * server can't. Right -> you take the left card, the right card slides over and a new one comes from the deck.
+ * Wrong -> the other player gets the chance. 10 cards; most cards wins.
  * Saying another picture's word costs one won card: it goes back onto the deck (one more round), "−1" at the count.
- * Without a microphone / recogniser (file://, mic refused) the player who pressed taps the picture instead.
+ * A card is won only by saying the word: with no way to hear it (no microphone / refused, file:// without a key, ?tap=1)
+ * a press shows the answer and nobody gets the card (there is no tap-the-picture mode any more, 2026-11-22).
  * The say turn follows the phonics games' common rules (phonics-kit README "공통 규칙"): a JUMP button skips the word
  * (nobody gets the card), two unclear tries end it ("Good try!"), ~20 s of silence ends it, a word that can't be
  * judged skips it with no card. A finished game is saved to the shared record (js/phonics-progress.js, 'eye-catch').
@@ -17,7 +19,8 @@
  * lesson), else the same. The game screen shows "LESSON n Xx · LEVEL n" under the logo.
  * Test hooks: window.__ec; URL ?fast=1 (no rule demo), ?tap=1 (as if there were no microphone), ?fake=1 (scripted verdicts:
  * __ec.fake.push('ok'|'wrong'|'unclear'|'silence'|'nojudge'|'hold') — 'hold' = no verdict for 30 s, to press JUMP),
- * ?lesson=4&step=1 (QA: play from Lesson 4 level 1 and go on from there).
+ * ?lesson=N (a lesson's own link, 2026-12-10: the level reached in that lesson goes on; another lesson's saved place
+ * starts it at level 1), &step=K (QA: that level), ?answer=moon (the first answer), ?log=1 (what was heard, in the console).
  */
 (function () {
   'use strict';
@@ -239,7 +242,7 @@
     // the microphone: asked here, once (the tutor asks for it if the browser prompt stays up)
     if (!Q.has('tap') && !Q.has('fake') && Mic.state !== 'on' && Mic.state !== 'denied') {
       const ask = setTimeout(() => { if (alive(tok)) S.say('t:micask'); }, 1400);
-      // an unanswered permission prompt must not hold the game: go on after 15 s (tap mode until the mic is on)
+      // an unanswered permission prompt must not hold the game: go on after 15 s (until the mic is on, a press shows the answer with no card)
       await Promise.race([Mic.open(S.ctx), wait(15000)]);
       clearTimeout(ask);
       if (!alive(tok)) return;

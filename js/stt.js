@@ -2,8 +2,8 @@
  * The company phonics-api judges first when this device has a key (js/phonics-api.js, game.js judgeSpeech).
  * The worker is Phonics Match's built sttWorker (js/stt-worker.js; source: Phonics-Match src/core/sttWorker.ts +
  * sttCheck.ts): it loads the model from ./stt/models and the runtime from ./stt/ort — nothing comes from outside and
- * the child's audio never leaves the page. Needs http(s): from file:// there is no worker, and the game lets the
- * player tap the picture instead.
+ * the child's audio never leaves the page. Needs http(s): from file:// there is no worker, so without a phonics-api key
+ * the game can't hear the word — a press shows the answer and nobody gets the card (no tap-the-picture mode any more).
  *
  * judge(pcm16k, target, rivals) -> 'ok' | 'wrong' | 'unclear' | null (no recogniser, or its check failed / timed out:
  *   can't judge — the game skips the word with no card, phonics-kit README rule 5)

@@ -1,14 +1,15 @@
 /* Eye Catch — the cards as real 3D objects in the tutor's scene (user: "카드들도 3d 형태로 구현해").
  * A card = a thick coin: a glossy raised rim (lathe), a face disc with a canvas texture (the pictures standing upright
  * in rows, each with its word underneath — the reference video's cards), a back disc with a sunburst. It is lit by the
- * same lights as the tutor, floats, spins like a coin, and its matched picture gets the video's yellow tile.
+ * same lights as the tutor, floats, spins like a coin, and its matched picture glows (soft light, a shining ring, twinkles).
  * Faces are redrawn only while something on them animates (hit pop, hint wiggle, wrong shake).
  *
- * Card3D.make(words, {style:'sky'|'pink'|'gold'|'plain', turn: degrees, mix: bool}) -> card (backs are always the deck's gold);
+ * Card3D.make(words, {style:'sky'|'pink'|'gold'|'plain', turn: degrees, mix: bool}) -> card (the back in the card's own colour; plain -> sky);
  *   4–8 pictures: upright rows, or turned up to ±turn and packed (mix = different sizes) — layout(), Card3D.layout for QA
  *   card.root (THREE.Group), card.words, card.place(sx, sy, z), card.hit(w, on), card.hint(w), card.wrong(w),
  *   card.symScreen(w) -> stage px, card.topScreen() -> stage px of its top edge, tweens: spinIn, slideTo, flyTo, gone,
- *   card.dispose(). Card3D.pick(clientX, clientY) -> {card, word} | null. Card3D.deck(n) — the face-down stack.
+ *   card.dispose(). Card3D.pick(clientX, clientY) -> {card, word} | null (unused since the tap mode went, 2026-11-22).
+ *   Card3D.setDeck(n) — the face-down stack.
  */
 (function () {
   'use strict';
@@ -247,9 +248,7 @@
       // disc's edge, a dark broken ring on cards seen at a slant (user: "흰색카드에 안에 원 테두리가 검은색 들어가 깨져보여").
       // No painted edge shade either — the rim now meets the face by itself
       ctx.fillStyle = css('--card-face'); ctx.fillRect(0, 0, TEX, TEX);
-      // two passes: every yellow tile first, then pictures and words on top — a tile never covers a neighbour's word
-      // the matched picture: a yellow tile behind the big picture, no word (user: "선택됐을때가 수정하기 전 버전이
-      // 낫다는거야" — the tile-with-word try was reverted). Tiles first, pictures on top.
+      // the matched picture glows in three passes (its yellow tile is gone):
       // pass 0: the soft light UNDER the pictures · pass 1: the pictures · pass 2: the shining ring + twinkles ON TOP of
       // every picture (user: "반짝이는 노란빛 선이 다른 이미지 밑에서 나오는게 아니라 위에서 나와야해")
       for (const pass of [0, 1, 2]) for (const sl of card.slots) {
@@ -523,7 +522,7 @@
   /** the word card pops up where the deck is: the deck steps out of the way meanwhile */
   function deckPeek(on) { if (deck && deck.coins.some(c => c.visible)) deck.visible = on; }
 
-  // ── ambient light on the game table (the reference video): a slow golden ray burst behind the deck and twinkling
+  // ── ambient light on the game table (the reference video): a slow white ray burst behind the deck and twinkling
   //    sparkles drifting up round the cards. Card3D.ambient(true|false), Card3D.burst() on a match.
   let amb = null;
   function ambient(on, cx = 1200, cy = 1060) {

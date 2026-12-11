@@ -1,11 +1,14 @@
 """Voice clips for Eye Catch -> assets/voice/*.mp3 + js/voice.js + js/voice-data.js (base64, so file:// plays too)
 
-- WORDS (FPR K Unit 1 Lesson 1, js/words.js) and the LETTER SOUND /m/: the lesson pack's own audio
+- LESSON 1 WORDS (FPR K Unit 1 Lesson 1, js/words.js `words`) and the LETTER SOUND /m/: the lesson pack's own audio
   (Phonics/공통자료/FP.K.U1L1-lesson-pack via phonics-kit/tools/lessonpack.py — the content team's files; the pack has
-  mirror/mitt/mushroom as WAV takes, the rest as official MP3s).
-- TUTOR LINES (EN + KO): company TTS (Qwen3 'aiden', cheerful 7-year-old boy — the voice the user picked for the
-  phonics games). Company network / VPN only; TTS_BASE_URL + LLM_API_KEY come from ~/.zshrc and are never printed.
-  Raw takes are cached in ~/.cache/eye-catch/voice_qwen (md5 of voice + instruction + text + lang).
+  match/mirror/mitt/mushroom as WAV takes, the rest as official MP3s).
+- TUTOR LINES (EN + KO), default engine phonics-api: the phonics games' one tutor voice (phonics-kit tts_voice.tutor +
+  tutor_takes: every take read back with whisper, retaken when it is heard wrong) — English en-US-AvaMultilingualNeural
+  shaped to aiden's pitch and speed (2026-11-20), Korean ko-KR-SunHi:DragonHDLatestNeural +5 % via SSML (2026-12-02).
+  `--engine qwen` = the old voice, company TTS (Qwen3 'aiden', cheerful 7-year-old boy): company network / VPN only;
+  TTS_BASE_URL + LLM_API_KEY come from ~/.zshrc and are never printed. Its raw takes are cached in
+  ~/.cache/eye-catch/voice_qwen (md5 of voice + instruction + text + lang).
 
 - LESSONS 2-10 (user 2026-12-08: "lesson10까지는 이어서 … 이미지 및 음가는 콘스텔라에서"): each lesson's words (js/words.js
   `lessons`, tools/build_cards.py) = the Constella pack's official recordings, its letter sound s:<letter> = the pack's
